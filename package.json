@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup": "npm install && npm --prefix test-series/backend install && npm --prefix test-series/frontend install",
+    "start": "concurrently \"npm --prefix test-series/backend start\" \"npm --prefix test-series/frontend run dev\""
   },
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "vite": "^5.0.0"
+    "vite": "^5.0.0",
+    "concurrently": "^8.0.1"
   }
 }
