@@ -11,40 +11,42 @@ export default function App(){
   const isAdmin = path.startsWith("/admin");
   const isSolution = path.startsWith("/solution");
   const isBankingPracticeRunner = path.startsWith("/banking/practice/run");
-  const isBankingPractice = path.startsWith("/banking/practice");
-  const isBanking = path.startsWith("/banking") && !isBankingPractice;
+  const isBankingPractice = path.startsWith("/banking/practice") && !isBankingPracticeRunner;
+  const isBanking = path.startsWith("/banking") && !isBankingPractice && !isBankingPracticeRunner;
 
   return (
-    <div className="page">
-      <header className="header">
-        <div>
-          <div className="label">AI + Community Exam Prep MVP</div>
-          <div className="brand">PrepNexus Test Platform</div>
-        </div>
-        <nav className="nav">
-          <button
-            className={!isAdmin && !isSolution && !isBanking ? "active" : ""}
-            onClick={() => window.location.assign("/")}
-            type="button"
-          >
-            Student
-          </button>
-          <button
-            className={isBanking ? "active" : ""}
-            onClick={() => window.location.assign("/banking")}
-            type="button"
-          >
-            Banking
-          </button>
-          <button
-            className={isAdmin ? "active" : ""}
-            onClick={() => window.location.assign("/admin")}
-            type="button"
-          >
-            Admin
-          </button>
-        </nav>
-      </header>
+    <div className={`page ${isBankingPracticeRunner ? 'page--fullscreen' : ''}`}>
+      {!isBankingPracticeRunner && (
+        <header className="header">
+          <div>
+            <div className="label">AI + Community Exam Prep MVP</div>
+            <div className="brand">PrepNexus Test Platform</div>
+          </div>
+          <nav className="nav">
+            <button
+              className={!isAdmin && !isSolution && !isBanking ? "active" : ""}
+              onClick={() => window.location.assign("/")}
+              type="button"
+            >
+              Student
+            </button>
+            <button
+              className={isBanking ? "active" : ""}
+              onClick={() => window.location.assign("/banking")}
+              type="button"
+            >
+              Banking
+            </button>
+            <button
+              className={isAdmin ? "active" : ""}
+              onClick={() => window.location.assign("/admin")}
+              type="button"
+            >
+              Admin
+            </button>
+          </nav>
+        </header>
+      )}
 
       {isAdmin ? <AdminDashboard /> : null}
       {isSolution ? <SolutionPage /> : null}

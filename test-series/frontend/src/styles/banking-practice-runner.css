@@ -50,7 +50,7 @@
 .banking-runner__instructionsActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 
 .banking-runner__catalogTab,
@@ -120,6 +120,18 @@
   cursor: pointer;
 }
 
+.banking-runner__submit {
+  border: 1px solid #F4C430;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #FFFDF5 0%, #FFF3C8 100%);
+  color: #7A5B15;
+  width: 100%;
+}
+
 .banking-runner__setBtn,
 .banking-runner__primary {
   background: #192840;
@@ -163,43 +175,50 @@
 }
 
 .banking-runner__topbar {
-  padding: 18px 22px;
-  border-bottom: 1px solid #e5ebf2;
+  padding: 24px 32px;
+  border-bottom: 3px solid #F0F4F9;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .banking-runner__brandBlock h1 {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 28px;
-  line-height: 1.15;
-  color: #18263a;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1B2C40;
+  letter-spacing: -0.4px;
 }
 
 .banking-runner__timerBox {
-  min-width: 160px;
-  border-radius: 16px;
-  border: 1px solid #e1c980;
-  background: #fff7dc;
-  padding: 12px 16px;
+  min-width: 180px;
+  border-radius: 20px;
+  border: 2.5px solid #F4C430;
+  background: linear-gradient(135deg, #FFFEF8 0%, #FFFBF0 100%);
+  padding: 14px 20px;
   display: grid;
-  gap: 6px;
-  text-align: right;
+  gap: 8px;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(244, 196, 48, 0.15);
 }
 
 .banking-runner__timerBox span {
-  font-size: 12px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #725c15;
-  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #A67C1B;
+  font-weight: 800;
 }
 
 .banking-runner__timerBox strong {
-  font-size: 24px;
-  color: #473400;
+  font-size: 28px;
+  color: #7A5B15;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
 }
 
 .banking-runner__workspace {
@@ -208,10 +227,11 @@
 }
 
 .banking-runner__main {
-  padding: 22px;
-  border-right: 1px solid #e5ebf2;
+  padding: 28px;
+  border-right: 2px solid #E8EFF7;
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  background: linear-gradient(to bottom, #FFFFFF 0%, #F9FBFD 100%);
 }
 
 .banking-runner__questionHeader {
@@ -221,16 +241,18 @@
 }
 
 .banking-runner__questionBadge {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   border-radius: 14px;
-  background: #1e2c45;
-  color: #fff;
+  background: linear-gradient(135deg, #1F2937 0%, #111827 100%);
+  color: #FFFFFF;
   display: grid;
   place-items: center;
-  font-size: 22px;
+  font-size: 32px;
   font-weight: 700;
   flex: 0 0 auto;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .banking-runner__chip {
@@ -314,6 +336,16 @@
   background: #eef5ff;
 }
 
+.banking-runner__option.correct {
+  border-color: #7ec394;
+  background: #e8f7ee;
+}
+
+.banking-runner__option.wrong {
+  border-color: #e8b5bd;
+  background: #ffe8eb;
+}
+
 .banking-runner__optionIndex {
   width: 36px;
   height: 36px;
@@ -325,16 +357,52 @@
   font-weight: 700;
 }
 
+.banking-runner__explanation {
+  border-radius: 16px;
+  border: 1px solid #dbe4ee;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.banking-runner__explanation.correct {
+  background: #f0fbf4;
+  border-color: #8cc99a;
+}
+
+.banking-runner__explanation.wrong {
+  background: #fff4f6;
+  border-color: #ebb7bf;
+}
+
+.banking-runner__explanationHead {
+  display: grid;
+  gap: 4px;
+}
+
+.banking-runner__explanationHead strong {
+  font-size: 16px;
+  color: #1b2c40;
+}
+
+.banking-runner__explanationHead span,
+.banking-runner__explanationBody {
+  color: #5a6a84;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
 .banking-runner__actions {
   justify-content: space-between;
 }
 
 .banking-runner__sidebar {
-  background: #f8fbfe;
-  padding: 18px;
+  background: linear-gradient(to bottom, #F9FBFE 0%, #F3F7FB 100%);
+  padding: 24px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
   align-content: start;
+  border-left: 2px solid #E8EFF7;
 }
 
 .banking-runner__sidebarCard {
@@ -342,10 +410,11 @@
 }
 
 .banking-runner__sidebarTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  color: #16263a;
-  margin-bottom: 12px;
+  color: #1B2C40;
+  margin-bottom: 14px;
+  letter-spacing: -0.2px;
 }
 
 .banking-runner__statusGrid {
@@ -377,23 +446,27 @@
 }
 
 .banking-runner__statusPill.answered {
-  background: #eaf8ee;
-  border-color: #90c9a0;
+  background: #E8F7EE;
+  border-color: #7EC394;
+  color: #1B7938;
 }
 
 .banking-runner__statusPill.notAnswered {
-  background: #fff0f2;
-  border-color: #ebb7bf;
+  background: #FFE8EB;
+  border-color: #E8B5BD;
+  color: #A03541;
 }
 
 .banking-runner__statusPill.marked {
-  background: #f1eaff;
-  border-color: #cfbaff;
+  background: #F0E6FF;
+  border-color: #C9B0FF;
+  color: #5A3BA8;
 }
 
 .banking-runner__statusPill.notVisited {
-  background: #f2f5f8;
-  border-color: #d7e0e9;
+  background: #F1F5FA;
+  border-color: #D0DAE6;
+  color: #5F7089;
 }
 
 .banking-runner__filterTabs {
@@ -407,6 +480,10 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
+}
+
+.banking-runner__paletteFooter {
+  margin-top: 14px;
 }
 
 .banking-runner__paletteItem {
@@ -425,23 +502,31 @@
 }
 
 .banking-runner__paletteItem.answered {
-  background: #e7f7ec;
-  border-color: #86c094;
+  background: #D4F1E0;
+  border-color: #5CB776;
+  color: #1B7938;
+  font-weight: 700;
 }
 
 .banking-runner__paletteItem.notAnswered {
-  background: #fff0f2;
-  border-color: #e7b1ba;
+  background: #FFD6DD;
+  border-color: #E89AA5;
+  color: #A03541;
+  font-weight: 700;
 }
 
 .banking-runner__paletteItem.marked {
-  background: #efe8ff;
-  border-color: #c7b2ff;
+  background: #E0D0FF;
+  border-color: #A885FF;
+  color: #5A3BA8;
+  font-weight: 700;
 }
 
 .banking-runner__paletteItem.notVisited {
-  background: #f2f5f8;
-  border-color: #d2dbe6;
+  background: #E8EEF5;
+  border-color: #B8C8DB;
+  color: #5F7089;
+  font-weight: 600;
 }
 
 .banking-runner__paletteItem.muted {
@@ -451,6 +536,117 @@
 .banking-runner__empty {
   max-width: 760px;
   margin: 0 auto;
+}
+
+.banking-runner--analysis {
+  display: grid;
+  gap: 18px;
+}
+
+.banking-runner__analysis {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.banking-runner__analysisHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.banking-runner__analysisHead h1 {
+  margin: 4px 0 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.banking-runner__analysisHead p {
+  margin: 8px 0 0;
+  color: #5a6a84;
+  line-height: 1.6;
+}
+
+.banking-runner__analysisPills,
+.banking-runner__analysisActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.banking-runner__analysisStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.banking-runner__analysisStat {
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid #dbe4ee;
+  background: #fff;
+}
+
+.banking-runner__analysisStat span {
+  color: #5a6a84;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.banking-runner__analysisStat strong {
+  font-size: 20px;
+  color: #1B2C40;
+}
+
+.banking-runner__analysisStat.answered {
+  background: #E8F7EE;
+}
+
+.banking-runner__analysisStat.notAnswered {
+  background: #FFE8EB;
+}
+
+.banking-runner__analysisStat.marked {
+  background: #F0E6FF;
+}
+
+.banking-runner__analysisStat.notVisited {
+  background: #F1F5FA;
+}
+
+.banking-runner__analysisTable {
+  display: grid;
+  gap: 8px;
+}
+
+.banking-runner__analysisTableHead,
+.banking-runner__analysisTableRow {
+  display: grid;
+  grid-template-columns: 60px 1.3fr 1fr 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.banking-runner__analysisTableHead {
+  padding: 10px 14px;
+  color: #5a6a84;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.banking-runner__analysisTableRow {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #dbe4ee;
+  background: #fff;
 }
 
 @media (max-width: 1100px) {
@@ -480,5 +676,15 @@
 
   .banking-runner__palette {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .banking-runner__analysisHead {
+    flex-direction: column;
+  }
+
+  .banking-runner__analysisStats,
+  .banking-runner__analysisTableHead,
+  .banking-runner__analysisTableRow {
+    grid-template-columns: 1fr;
   }
 }

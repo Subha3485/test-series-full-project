@@ -4,6 +4,13 @@ export default function AnalysisSummary({ submission, test, stats }) {
   const accuracy = Number(submission?.accuracyPct ?? stats?.accuracyPct ?? 0);
   const timeTaken = formatDuration(stats?.timeTakenSeconds ?? submission?.timeSpentSeconds ?? 0);
 
+  function handleReattempt() {
+    const testId = test?._id || submission?.testId || "";
+    const examTarget = submission?.examTarget || test?.examTarget || "SSC";
+    const query = new URLSearchParams({ examTarget, testId, reattempt: "1" });
+    window.location.assign(`/?${query.toString()}`);
+  }
+
   return (
     <section className="analysis-hero card">
       <div className="analysis-hero__main">
@@ -18,7 +25,7 @@ export default function AnalysisSummary({ submission, test, stats }) {
       </div>
 
       <div className="analysis-hero__cta">
-        <button className="secondary" type="button" onClick={() => window.location.assign("/")}>Reattempt</button>
+        <button className="secondary" type="button" onClick={handleReattempt}>Reattempt</button>
         <button className="primary" type="button" onClick={() => window.location.assign("/")}>View Solutions</button>
       </div>
 

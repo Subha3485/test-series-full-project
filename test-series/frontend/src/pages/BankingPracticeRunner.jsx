@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import "../styles/banking-practice-runner.css";
 
@@ -13,6 +13,8 @@ const PALETTE_FILTERS = [
 export default function BankingPracticeRunner() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const isTestPage = window.location.pathname.startsWith("/banking/practice/run/test");
+  const runnerMode = params.get("mode") === "full" ? "full" : "practice";
+  const isPracticeMode = runnerMode === "practice";
   const topic = params.get("topic") || "Inequality";
   const requestedTestId = params.get("testId") || "";
   const requestedSetId = params.get("setId") || "";
@@ -26,9 +28,14 @@ export default function BankingPracticeRunner() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [attemptStarted, setAttemptStarted] = useState(false);
   const [timeLeftSeconds, setTimeLeftSeconds] = useState(0);
+  const [currentQuestionTimeSeconds, setCurrentQuestionTimeSeconds] = useState(0);
+  const [questionTimeByIndex, setQuestionTimeByIndex] = useState({});
+  const [questionTimerPaused, setQuestionTimerPaused] = useState(false);
   const [answers, setAnswers] = useState({});
   const [questionMeta, setQuestionMeta] = useState({});
   const [paletteFilter, setPaletteFilter] = useState("all");
+  const [sessionResult, setSessionResult] = useState(null);
+  const finishingRef = useRef(false);
 
   useEffect(() => {
     loadCatalogAndTest();
@@ -62,22 +69,36 @@ export default function BankingPracticeRunner() {
   }, [activeSetId, isTestPage]);
 
   useEffect(() => {
-    if (!attemptStarted || timeLeftSeconds <= 0) {
+    if (!attemptStarted || (isPracticeMode && questionTimerPaused)) {
       return undefined;
     }
 
     const timerId = window.setInterval(() => {
-      setTimeLeftSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timerId);
-          return 0;
-        }
-        return prev - 1;
-      });
+      if (runnerMode === "full") {
+        setTimeLeftSeconds((prev) => {
+          if (prev <= 1) {
+            window.clearInterval(timerId);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }
+
+      setCurrentQuestionTimeSeconds((prev) => prev + 1);
     }, 1000);
 
     return () => window.clearInterval(timerId);
-  }, [attemptStarted, timeLeftSeconds]);
+  }, [attemptStarted, runnerMode, isPracticeMode, questionTimerPaused]);
+
+  useEffect(() => {
+    if (runnerMode !== "full" || !attemptStarted || timeLeftSeconds > 0 || finishingRef.current) {
+      return;
+    }
+
+    finishingRef.current = true;
+    completeSession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attemptStarted, runnerMode, timeLeftSeconds]);
 
   useEffect(() => {
     if (!activeTest?.questions?.length) {
@@ -101,6 +122,11 @@ export default function BankingPracticeRunner() {
 
   const questions = activeTest?.questions || [];
   const currentQuestion = questions[currentIndex] || null;
+  const currentSelectedAnswer = answers[currentIndex];
+  const currentCorrectAnswer = currentQuestion?.correctAnswer ?? null;
+  const currentAnswerIsSelected = currentSelectedAnswer !== undefined && currentSelectedAnswer !== null;
+  const currentAnswerIsCorrect = currentAnswerIsSelected && currentCorrectAnswer !== null && Number(currentSelectedAnswer) === Number(currentCorrectAnswer);
+  const currentExplanation = extractExplanation(currentQuestion);
   const paletteCounts = useMemo(() => derivePaletteCounts(questions, answers, questionMeta), [questions, answers, questionMeta]);
   const filteredIndexes = useMemo(
     () => questions.reduce((acc, question, index) => {
@@ -144,6 +170,8 @@ export default function BankingPracticeRunner() {
     try {
       setLoading(true);
       setError("");
+      setSessionResult(null);
+      finishingRef.current = false;
 
       const fullTest = requestedTestId
         ? await api.getTestById(requestedTestId)
@@ -155,6 +183,9 @@ export default function BankingPracticeRunner() {
       setQuestionMeta({});
       setAttemptStarted(false);
       setPaletteFilter("all");
+      setQuestionTimeByIndex({});
+      setCurrentQuestionTimeSeconds(0);
+      setQuestionTimerPaused(false);
       setTimeLeftSeconds(Math.max(1, Number(fullTest?.duration || fullTest?.questions?.length || 0)) * 60);
     } catch (err) {
       setError(err.message);
@@ -181,16 +212,23 @@ export default function BankingPracticeRunner() {
   }
 
   function beginAttempt() {
+    setSessionResult(null);
     setAttemptStarted(true);
+    setQuestionTimeByIndex({});
+    setCurrentQuestionTimeSeconds(0);
+    setQuestionTimerPaused(false);
     setQuestionMeta((prev) => markVisited(prev, 0));
   }
 
   function selectQuestion(index) {
-    setCurrentIndex(index);
+    goToQuestion(index);
   }
 
   function selectAnswer(optionIndex) {
     setAnswers((prev) => ({ ...prev, [currentIndex]: optionIndex }));
+    if (isPracticeMode) {
+      setQuestionTimerPaused(true);
+    }
     setQuestionMeta((prev) => ({
       ...markVisited(prev, currentIndex),
       [currentIndex]: {
@@ -211,7 +249,7 @@ export default function BankingPracticeRunner() {
   }
 
   function saveAndNext() {
-    goToQuestion(currentIndex + 1);
+    advanceQuestion();
   }
 
   function markForReviewAndNext() {
@@ -223,7 +261,7 @@ export default function BankingPracticeRunner() {
         markedForReview: true
       }
     }));
-    goToQuestion(currentIndex + 1);
+    advanceQuestion();
   }
 
   function clearReviewTag() {
@@ -239,7 +277,103 @@ export default function BankingPracticeRunner() {
 
   function goToQuestion(nextIndex) {
     const clamped = Math.min(Math.max(0, nextIndex), Math.max(questions.length - 1, 0));
+    if (clamped === currentIndex) {
+      return;
+    }
+
+    captureQuestionTime(currentIndex);
     setCurrentIndex(clamped);
+    setCurrentQuestionTimeSeconds(0);
+    setQuestionTimerPaused(false);
+  }
+
+  function advanceQuestion() {
+    if (currentIndex >= questions.length - 1) {
+      completeSession();
+      return;
+    }
+
+    goToQuestion(currentIndex + 1);
+  }
+
+  function captureQuestionTime(index) {
+    if (!attemptStarted || !questions.length) {
+      return;
+    }
+
+    setQuestionTimeByIndex((prev) => ({
+      ...prev,
+      [index]: Number(prev[index] || 0) + Number(currentQuestionTimeSeconds || 0)
+    }));
+  }
+
+  function buildQuestionSnapshot() {
+    const snapshot = { ...questionTimeByIndex };
+    snapshot[currentIndex] = Number(snapshot[currentIndex] || 0) + Number(currentQuestionTimeSeconds || 0);
+    return snapshot;
+  }
+
+  function completeSession() {
+    if (!questions.length || !activeTest) {
+      return;
+    }
+
+    const questionTimeSnapshot = buildQuestionSnapshot();
+    const questionRows = questions.map((question, index) => {
+      const status = deriveQuestionState(index, answers, questionMeta);
+      const selectedAnswer = answers[index];
+      const correctAnswer = question.correctAnswer ?? null;
+      const isCorrect = selectedAnswer !== undefined && selectedAnswer !== null && Number(selectedAnswer) === Number(correctAnswer);
+
+      return {
+        index,
+        questionId: question._id,
+        question,
+        selectedAnswer: selectedAnswer !== undefined ? Number(selectedAnswer) : undefined,
+        correctAnswer,
+        status,
+        timeSpentSeconds: Number(questionTimeSnapshot[index] || 0),
+        visited: Boolean(questionMeta[index]?.visited),
+        markedForReview: Boolean(questionMeta[index]?.markedForReview),
+        isCorrect
+      };
+    });
+
+    const totalTimeSpentSeconds = questionRows.reduce((sum, row) => sum + Number(row.timeSpentSeconds || 0), 0);
+    const attemptedCount = questionRows.filter((row) => row.selectedAnswer !== undefined).length;
+    const correctCount = questionRows.filter((row) => row.isCorrect).length;
+    const incorrectCount = attemptedCount - correctCount;
+    const averageTimeSeconds = questionRows.length > 0 ? Math.round(totalTimeSpentSeconds / questionRows.length) : 0;
+
+    setSessionResult({
+      testTitle: activeTest.title,
+      mode: runnerMode,
+      totalQuestions: questionRows.length,
+      attemptedCount,
+      correctCount,
+      incorrectCount,
+      notVisitedCount: questionRows.filter((row) => row.status === "notVisited").length,
+      markedCount: questionRows.filter((row) => row.markedForReview).length,
+      totalTimeSpentSeconds,
+      averageTimeSeconds,
+      accuracyPct: attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0,
+      questionRows
+    });
+    setAttemptStarted(false);
+    setCurrentQuestionTimeSeconds(0);
+  }
+
+  function restartAttempt() {
+    setSessionResult(null);
+    setAttemptStarted(false);
+    setCurrentIndex(0);
+    setAnswers({});
+    setQuestionMeta({});
+    setQuestionTimeByIndex({});
+    setCurrentQuestionTimeSeconds(0);
+    setQuestionTimerPaused(false);
+    setPaletteFilter("all");
+    finishingRef.current = false;
   }
 
   if (loading) {
@@ -251,6 +385,67 @@ export default function BankingPracticeRunner() {
       <div className="banking-runner__empty card">
         <p className="error">{error}</p>
         <button className="secondary" type="button" onClick={() => window.location.assign("/banking")}>Back to Banking Hub</button>
+      </div>
+    );
+  }
+
+  if (sessionResult) {
+    return (
+      <div className="banking-runner banking-runner--analysis">
+        <section className="banking-runner__analysis card">
+          <div className="banking-runner__analysisHead">
+            <div>
+              <div className="label">Practice Analysis</div>
+              <h1>{sessionResult.testTitle}</h1>
+              <p>{isPracticeMode ? "Practice stopwatch summary with per-question timing." : "Full-length summary with global timer and per-question timing."}</p>
+            </div>
+            <div className="banking-runner__analysisPills">
+              <span className="banking-runner__chip">Mode: {isPracticeMode ? "Practice" : "Full Length"}</span>
+              <span className="banking-runner__chip">Questions: {sessionResult.totalQuestions}</span>
+            </div>
+          </div>
+
+          <div className="banking-runner__analysisStats">
+            <StatCard label="Correct" value={sessionResult.correctCount} tone="answered" />
+            <StatCard label="Incorrect" value={sessionResult.incorrectCount} tone="notAnswered" />
+            <StatCard label="Attempted" value={sessionResult.attemptedCount} tone="marked" />
+            <StatCard label="Not Visited" value={sessionResult.notVisitedCount} tone="notVisited" />
+            <StatCard label="Accuracy" value={`${sessionResult.accuracyPct}%`} tone="answered" />
+            <StatCard label="Avg / Question" value={formatDuration(sessionResult.averageTimeSeconds)} tone="marked" />
+            <StatCard label="Total Time" value={formatDuration(sessionResult.totalTimeSpentSeconds)} tone="notVisited" />
+          </div>
+
+          <div className="banking-runner__analysisActions">
+            <button className="banking-runner__ghost" type="button" onClick={restartAttempt}>
+              Review Again
+            </button>
+            <button className="banking-runner__primary" type="button" onClick={() => window.location.assign(`/banking/practice/run?topic=${encodeURIComponent(activeTopic)}&mode=${runnerMode}`)}>
+              Back to Sets
+            </button>
+          </div>
+        </section>
+
+        <section className="banking-runner__analysis card">
+          <div className="banking-runner__sidebarTitle">Question Wise Breakdown</div>
+          <div className="banking-runner__analysisTable">
+            <div className="banking-runner__analysisTableHead">
+              <span>Q</span>
+              <span>Status</span>
+              <span>Answer</span>
+              <span>Correct</span>
+              <span>Time</span>
+            </div>
+            {sessionResult.questionRows.map((row) => (
+              <div className="banking-runner__analysisTableRow" key={row.questionId || row.index}>
+                <span>{row.index + 1}</span>
+                <span>{formatStateLabel(row.status)}</span>
+                <span>{row.selectedAnswer !== undefined ? optionLabel(row.selectedAnswer) : "-"}</span>
+                <span>{row.correctAnswer !== null && row.correctAnswer !== undefined ? optionLabel(row.correctAnswer) : "-"}</span>
+                <span>{formatDuration(row.timeSpentSeconds)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     );
   }
@@ -358,13 +553,14 @@ export default function BankingPracticeRunner() {
                 <div className="banking-runner__meta">
                   <span>Question {currentIndex + 1} of {questions.length}</span>
                   <span>Topic: {activeTopic}</span>
+                  <span>Mode: {isPracticeMode ? "Practice" : "Full Length"}</span>
                   <span>Marks: {currentQuestion?.marks ?? 1}</span>
                 </div>
               </div>
 
               <div className="banking-runner__timerBox">
-                <span>Time Left</span>
-                <strong>{formatDuration(timeLeftSeconds)}</strong>
+                  <span>{isPracticeMode ? "Question Time" : "Time Left"}</span>
+                  <strong>{isPracticeMode ? formatDuration(currentQuestionTimeSeconds) : formatDuration(timeLeftSeconds)}</strong>
               </div>
             </header>
 
@@ -388,11 +584,13 @@ export default function BankingPracticeRunner() {
                   <div className="banking-runner__options">
                     {currentQuestion?.options?.map((option, optionIndex) => {
                       const selected = answers[currentIndex] === optionIndex;
+                      const isCorrect = currentAnswerIsSelected && Number(currentCorrectAnswer) === optionIndex;
+                      const isWrongSelection = selected && currentAnswerIsSelected && !currentAnswerIsCorrect;
                       return (
                         <button
                           key={`${currentQuestion._id}-${optionIndex}`}
                           type="button"
-                          className={`banking-runner__option ${selected ? "selected" : ""}`}
+                          className={`banking-runner__option ${selected ? "selected" : ""} ${isCorrect ? "correct" : ""} ${isWrongSelection ? "wrong" : ""}`}
                           onClick={() => selectAnswer(optionIndex)}
                         >
                           <span className="banking-runner__optionIndex">{optionLabel(optionIndex)}</span>
@@ -401,6 +599,18 @@ export default function BankingPracticeRunner() {
                       );
                     })}
                   </div>
+
+                  {currentAnswerIsSelected ? (
+                    <div className={`banking-runner__explanation ${currentAnswerIsCorrect ? "correct" : "wrong"}`}>
+                      <div className="banking-runner__explanationHead">
+                        <strong>{currentAnswerIsCorrect ? "Correct answer" : `Wrong answer. Correct option: ${optionLabel(Number(currentCorrectAnswer))}`}</strong>
+                        <span>{currentAnswerIsCorrect ? "Your choice matches the key." : "Review the solution below."}</span>
+                      </div>
+                      <div className="banking-runner__explanationBody">
+                        {currentExplanation || "Explanation not available for this question."}
+                      </div>
+                    </div>
+                  ) : null}
                 </article>
 
                 <div className="banking-runner__actions">
@@ -408,7 +618,9 @@ export default function BankingPracticeRunner() {
                   <button className="banking-runner__ghost" type="button" onClick={clearResponse}>Clear Response</button>
                   <button className="banking-runner__ghost" type="button" onClick={clearReviewTag}>Unmark Review</button>
                   <button className="banking-runner__accent" type="button" onClick={markForReviewAndNext}>Mark for Review & Next</button>
-                  <button className="banking-runner__primary" type="button" onClick={saveAndNext}>Save & Next</button>
+                  <button className="banking-runner__primary" type="button" onClick={saveAndNext}>
+                    {currentIndex === questions.length - 1 ? (isPracticeMode ? "Finish & Analyze" : "Submit Test") : "Save & Next"}
+                  </button>
                 </div>
               </main>
 
@@ -454,6 +666,14 @@ export default function BankingPracticeRunner() {
                       );
                     })}
                   </div>
+
+                  {isPracticeMode ? (
+                    <div className="banking-runner__paletteFooter">
+                      <button className="banking-runner__submit" type="button" onClick={completeSession}>
+                        Submit
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </aside>
             </div>
@@ -470,6 +690,15 @@ function StatusPill({ label, value, tone }) {
       <strong>{value}</strong>
       <span>{label}</span>
     </div>
+  );
+}
+
+function StatCard({ label, value, tone }) {
+  return (
+    <article className={`banking-runner__analysisStat ${tone}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </article>
   );
 }
 
@@ -523,6 +752,14 @@ function derivePaletteCounts(questions, answers, meta) {
 
 function matchesPaletteFilter(state, filter) {
   if (filter === "all") {
+    function StatCard({ label, value, tone }) {
+      return (
+        <article className={`banking-runner__analysisStat ${tone}`}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </article>
+      );
+    }
     return true;
   }
   return state === filter;
@@ -547,4 +784,20 @@ function formatStateLabel(state) {
     default:
       return "Not Visited";
   }
+}
+
+function extractExplanation(question = {}) {
+  if (!question) {
+    return "";
+  }
+
+  if (typeof question.explanation === "string") {
+    return question.explanation.trim();
+  }
+
+  if (question.explanation && typeof question.explanation === "object") {
+    return String(question.explanation.text || question.explanation.value || "").trim();
+  }
+
+  return String(question.solution || question.answerExplanation || "").trim();
 }

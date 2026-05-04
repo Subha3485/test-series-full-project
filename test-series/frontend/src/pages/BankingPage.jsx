@@ -15,8 +15,8 @@ const MOCK_MODES = [
   {
     key: "practice",
     title: "Practice Mode",
-    description: "Topic-wise Banking Reasoning practice from imported structured questions.",
-    href: "/banking/practice/run?topic=Inequality"
+    description: "Topic-wise Banking Reasoning practice with a per-question stopwatch and local analysis.",
+    href: "/banking/practice/run/test?topic=Inequality&mode=practice"
   },
   {
     key: "sectional",
@@ -27,8 +27,8 @@ const MOCK_MODES = [
   {
     key: "full",
     title: "Full Mock",
-    description: "Run a full Banking test with mixed sections and the final analysis dashboard.",
-    href: "/banking/full"
+    description: "Run a full Banking test with a global timer and full analysis dashboard.",
+    href: "/?examTarget=BANKING"
   }
 ];
 
